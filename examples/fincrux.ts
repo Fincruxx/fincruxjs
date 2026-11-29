@@ -1,6 +1,6 @@
-import { Fincrux } from '../dist/lib';
+import { Fincrux } from '../lib';
 
-const apiKey = process.env.FINCRUX_API_KEY || 'your_api_key';
+const apiKey = 'your_api_key';
 
 const fc = new Fincrux({ api_key: apiKey });
 
@@ -11,6 +11,7 @@ async function init() {
 		await filings();
 		await news();
 		await historicals();
+		await ipos();
 		await fii();
 		await dii();
 	} catch (err) {
@@ -52,6 +53,29 @@ async function historicals() {
 		to_date: '2024-01-31',
 	});
 	console.log('Historicals:', candles?.slice(0, 3));
+}
+
+async function ipos() {
+	const list = await fc.getIPOs({
+		status: ['open', 'upcoming'],
+		board: 'mainboard',
+		limit: 20,
+	});
+	console.log('IPOs:', list.count, list.data.slice(0, 3));
+
+	if (list.data[0]) {
+		const detail = await fc.getIPO(list.data[0].slug);
+		console.log('IPO detail:', detail.data.name);
+	}
+
+	const gmp = await fc.getIPOGmp({ status: 'open,upcoming' });
+	console.log('IPO GMP:', gmp.data.slice(0, 3));
+
+	const calendar = await fc.getIPOCalendar({
+		from_date: '2026-12-01',
+		to_date: '2026-12-31',
+	});
+	console.log('IPO calendar:', calendar.data.slice(0, 3));
 }
 
 async function fii() {

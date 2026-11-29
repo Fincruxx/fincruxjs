@@ -185,6 +185,131 @@ export interface MarketQueryOptions {
 	force_update?: boolean;
 }
 
+export type IPOStatus = 'upcoming' | 'open' | 'closed' | 'listed';
+
+export type IPOBoard = 'mainboard' | 'sme';
+
+export type IPOTrend = 'up' | 'down' | 'flat' | 'unknown';
+
+export interface IPOGmpSnapshot {
+	gmp_price: string | null;
+	gmp_percent: string | null;
+	estimated_listing_price: string | null;
+	trend: IPOTrend;
+	observed_at: string | null;
+	is_disputed: boolean;
+}
+
+export interface IPOListItem {
+	slug: string;
+	name: string;
+	display_name: string;
+	board: IPOBoard;
+	status: IPOStatus;
+	industry: string | null;
+	price_min: string | null;
+	price_max: string | null;
+	issue_price: string | null;
+	lot_size: number | null;
+	issue_size_cr: string | null;
+	open_date: string | null;
+	close_date: string | null;
+	listing_date: string | null;
+	total_subscription: string | null;
+	gmp: IPOGmpSnapshot | null;
+}
+
+export interface IPOSubscriptionCategory {
+	key: string;
+	label: string;
+	times: string | null;
+	shares_applied: number | null;
+	shares_offered: number | null;
+	amount_cr: string | null;
+}
+
+export interface IPOSubscription {
+	total_subscription: string | null;
+	observed_at: string | null;
+	categories: IPOSubscriptionCategory[];
+}
+
+export interface IPODetail extends IPOListItem {
+	isin: string | null;
+	symbol: string | null;
+	minimum_quantity: number | null;
+	allotment_date: string | null;
+	refund_date: string | null;
+	exchange: string | null;
+	registrar: string | null;
+	rhp_url: string | null;
+	drhp_url: string | null;
+	about: string;
+	strengths: string[];
+	risks: string[];
+	last_synced_at: string | null;
+	subscription: IPOSubscription | null;
+}
+
+export interface IPOGmpHistoryPoint {
+	observed_at: string | null;
+	gmp_price: string | null;
+	gmp_percent: string | null;
+	trend: IPOTrend;
+}
+
+export interface IPOListResponse {
+	success: SuccessFlag;
+	count: number;
+	data: IPOListItem[];
+	disclaimer?: string;
+	message?: string;
+}
+
+export interface IPODetailResponse {
+	success: SuccessFlag;
+	data: IPODetail;
+	gmp_history: IPOGmpHistoryPoint[];
+	disclaimer?: string;
+	message?: string;
+}
+
+export interface IPOCalendarItem {
+	slug: string;
+	name: string;
+	board: IPOBoard;
+	status: IPOStatus;
+	open_date: string | null;
+	close_date: string | null;
+	allotment_date: string | null;
+	refund_date: string | null;
+	listing_date: string | null;
+}
+
+export interface IPOCalendarResponse {
+	success: SuccessFlag;
+	count: number;
+	data: IPOCalendarItem[];
+	message?: string;
+}
+
+export interface IPOListOptions {
+	status?: IPOStatus | IPOStatus[] | string;
+	board?: IPOBoard;
+	limit?: number;
+	offset?: number;
+}
+
+export interface IPOGmpOptions {
+	status?: IPOStatus | IPOStatus[] | string;
+	board?: IPOBoard;
+}
+
+export interface IPOCalendarOptions {
+	from_date?: string;
+	to_date?: string;
+}
+
 export declare class FincruxError extends Error {
 	readonly status?: number;
 	readonly body?: unknown;
@@ -198,6 +323,8 @@ export declare class Fincrux {
 	readonly VALID_MARKET_INTERVALS: readonly MarketInterval[];
 	readonly VALID_STATEMENT_TYPES: readonly StatementType[];
 	readonly VALID_FII_DATA_TYPES: readonly FIIDataType[];
+	readonly VALID_IPO_STATUSES: readonly IPOStatus[];
+	readonly VALID_IPO_BOARDS: readonly IPOBoard[];
 	readonly VERSION: string;
 	readonly PACKAGE_URL: string;
 
@@ -234,6 +361,10 @@ export declare class Fincrux {
 		options?: MarketQueryOptions,
 	): Promise<FIIActivityData>;
 	getDII(options?: MarketQueryOptions): Promise<MarketActivityRow[]>;
+	getIPOs(options?: IPOListOptions): Promise<IPOListResponse>;
+	getIPO(slug: string): Promise<IPODetailResponse>;
+	getIPOGmp(options?: IPOGmpOptions): Promise<IPOListResponse>;
+	getIPOCalendar(options?: IPOCalendarOptions): Promise<IPOCalendarResponse>;
 }
 
 export declare const VERSION: string;
@@ -243,6 +374,8 @@ export declare const VALID_INTERVALS: readonly HistoricalInterval[];
 export declare const VALID_MARKET_INTERVALS: readonly MarketInterval[];
 export declare const VALID_STATEMENT_TYPES: readonly StatementType[];
 export declare const VALID_FII_DATA_TYPES: readonly FIIDataType[];
+export declare const VALID_IPO_STATUSES: readonly IPOStatus[];
+export declare const VALID_IPO_BOARDS: readonly IPOBoard[];
 export declare const ROUTES: {
 	readonly 'company.all': '/api/all_companies';
 	readonly 'company.search': '/api/search/{query}';
@@ -254,4 +387,8 @@ export declare const ROUTES: {
 	readonly 'company.competitors': '/api/competitors/{company_trading_symbol}';
 	readonly 'market.fii': '/api/market/fii';
 	readonly 'market.dii': '/api/market/dii';
+	readonly 'ipo.list': '/api/ipos';
+	readonly 'ipo.detail': '/api/ipos/{slug}';
+	readonly 'ipo.gmp': '/api/ipos/gmp';
+	readonly 'ipo.calendar': '/api/ipos/calendar';
 };

@@ -120,4 +120,93 @@ describe('Fincrux', function () {
 		assert.ok(calls[2].includes('page_size=10'));
 		assert.strictEqual(news.metadata.page.page_number, 2);
 	});
+
+	it('builds IPO list filters and reads the response', async function () {
+		let calledUrl = '';
+		const fetchMock = async (url) => {
+			calledUrl = String(url);
+			return {
+				ok: true,
+				status: 200,
+				statusText: 'OK',
+				text: async () =>
+					JSON.stringify({
+						success: 'true',
+						count: 1,
+						data: [{ slug: 'test-ipo' }],
+					}),
+			};
+		};
+
+		const fc = new Fincrux({ api_key: 'test', fetch: fetchMock });
+		const response = await fc.getIPOs({
+			status: ['Open', 'upcoming'],
+			board: 'sme',
+			limit: 20,
+			offset: 10,
+		});
+
+		assert.strictEqual(response.count, 1);
+		assert.ok(calledUrl.includes('/api/ipos?'));
+		assert.ok(calledUrl.includes('status=open%2Cupcoming'));
+		assert.ok(calledUrl.includes('board=sme'));
+		assert.ok(calledUrl.includes('limit=20'));
+		assert.ok(calledUrl.includes('offset=10'));
+	});
+
+	it('fetches IPO detail by slug', async function () {
+		let calledUrl = '';
+		const fetchMock = async (url) => {
+			calledUrl = String(url);
+			return {
+				ok: true,
+				status: 200,
+				statusText: 'OK',
+				text: async () =>
+					JSON.stringify({
+						success: 'true',
+						data: { slug: 'test-ipo' },
+						gmp_history: [],
+					}),
+			};
+		};
+
+		const fc = new Fincrux({ api_key: 'test', fetch: fetchMock });
+		const response = await fc.getIPO('test-ipo');
+
+		assert.strictEqual(response.data.slug, 'test-ipo');
+		assert.ok(calledUrl.includes('/api/ipos/test-ipo?'));
+	});
+
+	it('maps IPO calendar dates and validates filters', async function () {
+		let calledUrl = '';
+		const fetchMock = async (url) => {
+			calledUrl = String(url);
+			return {
+				ok: true,
+				status: 200,
+				statusText: 'OK',
+				text: async () =>
+					JSON.stringify({ success: 'true', count: 0, data: [] }),
+			};
+		};
+
+		const fc = new Fincrux({ api_key: 'test', fetch: fetchMock });
+		await fc.getIPOCalendar({
+			from_date: '2026-12-01',
+			to_date: '2026-12-31',
+		});
+
+		assert.ok(calledUrl.includes('/api/ipos/calendar?'));
+		assert.ok(calledUrl.includes('from=2026-12-01'));
+		assert.ok(calledUrl.includes('to=2026-12-31'));
+
+		await assert.rejects(() => fc.getIPOs({ status: 'soon' }), FincruxError);
+		await assert.rejects(() => fc.getIPOs({ board: 'nasdaq' }), FincruxError);
+		await assert.rejects(() => fc.getIPOs({ limit: 500 }), FincruxError);
+		await assert.rejects(
+			() => fc.getIPOCalendar({ from_date: '01-12-2026' }),
+			FincruxError,
+		);
+	});
 });

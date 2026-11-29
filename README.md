@@ -2,7 +2,7 @@
 
 The official TypeScript/JavaScript client for communicating with the [Fincrux API](https://fincrux.org).
 
-Fincrux exposes REST APIs for company fundamentals, filings, news, historical candles, corporate actions, peer competitors, and FII/DII market activity.
+Fincrux exposes REST APIs for company fundamentals, filings, news, historical candles, corporate actions, peer competitors, FII/DII market activity, and IPO data.
 
 Licensed under the MIT License.
 
@@ -41,6 +41,7 @@ async function init() {
   try {
     await search();
     await financials();
+    await ipos();
     await fii();
   } catch (err) {
     console.error(err);
@@ -76,6 +77,33 @@ async function financials() {
   }
 }
 
+async function ipos() {
+  try {
+    const list = await fc.getIPOs({
+      status: ["open", "upcoming"],
+      board: "mainboard",
+      limit: 20,
+    });
+    console.log("IPOs:", list.count, list.data);
+
+    if (list.data[0]) {
+      const detail = await fc.getIPO(list.data[0].slug);
+      console.log("IPO detail:", detail.data);
+    }
+
+    const gmp = await fc.getIPOGmp({ status: "open,upcoming" });
+    console.log("IPO GMP:", gmp.data);
+
+    const calendar = await fc.getIPOCalendar({
+      from_date: "2026-12-01",
+      to_date: "2026-12-31",
+    });
+    console.log("IPO calendar:", calendar.data);
+  } catch (err) {
+    console.error("Error getting IPO data:", err);
+  }
+}
+
 async function fii() {
   try {
     const activity = await fc.getFII(["cash", "index_futures"], {
@@ -107,6 +135,10 @@ init();
 | `getCompetitors(symbol, options?)` | Peer competitors |
 | `getFII(data_type, options?)` | FII cash / F&O activity |
 | `getDII(options?)` | DII cash activity |
+| `getIPOs(options?)` | IPO list with status, board, limit and offset |
+| `getIPO(slug)` | IPO detail, GMP history and subscription distribution |
+| `getIPOGmp(options?)` | Current GMP snapshots |
+| `getIPOCalendar(options?)` | IPO bidding, allotment, refund and listing dates |
 
 ### Historical intervals
 
@@ -123,6 +155,16 @@ init();
 ### News
 
 `getCompanyNews` accepts `{ page_number, page_size }` (both 1-100) and returns `data` plus pagination `metadata`.
+
+### IPO endpoints
+
+IPO endpoints are available on the Pro plan. Hobby and Plus keys receive a
+`403` response.
+
+`getIPOs` accepts `status` (one or more of `upcoming`, `open`, `closed`,
+`listed`, as a string or array), `board`, `limit` (1-100) and `offset`.
+`getIPOCalendar` maps `from_date` and `to_date` to the API's `from` and `to`
+query parameters.
 
 ### FII / DII intervals
 

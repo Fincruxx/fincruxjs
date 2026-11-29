@@ -205,3 +205,128 @@ export interface MarketQueryOptions {
 	from_date?: string;
 	force_update?: boolean;
 }
+
+export type IPOStatus = 'upcoming' | 'open' | 'closed' | 'listed';
+
+export type IPOBoard = 'mainboard' | 'sme';
+
+export type IPOTrend = 'up' | 'down' | 'flat' | 'unknown';
+
+export interface IPOGmpSnapshot {
+	gmp_price: string | null;
+	gmp_percent: string | null;
+	estimated_listing_price: string | null;
+	trend: IPOTrend;
+	observed_at: string | null;
+	is_disputed: boolean;
+}
+
+export interface IPOListItem {
+	slug: string;
+	name: string;
+	display_name: string;
+	board: IPOBoard;
+	status: IPOStatus;
+	industry: string | null;
+	price_min: string | null;
+	price_max: string | null;
+	issue_price: string | null;
+	lot_size: number | null;
+	issue_size_cr: string | null;
+	open_date: string | null;
+	close_date: string | null;
+	listing_date: string | null;
+	total_subscription: string | null;
+	gmp: IPOGmpSnapshot | null;
+}
+
+export interface IPOSubscriptionCategory {
+	key: string;
+	label: string;
+	times: string | null;
+	shares_applied: number | null;
+	shares_offered: number | null;
+	amount_cr: string | null;
+}
+
+export interface IPOSubscription {
+	total_subscription: string | null;
+	observed_at: string | null;
+	categories: IPOSubscriptionCategory[];
+}
+
+export interface IPODetail extends IPOListItem {
+	isin: string | null;
+	symbol: string | null;
+	minimum_quantity: number | null;
+	allotment_date: string | null;
+	refund_date: string | null;
+	exchange: string | null;
+	registrar: string | null;
+	rhp_url: string | null;
+	drhp_url: string | null;
+	about: string;
+	strengths: string[];
+	risks: string[];
+	last_synced_at: string | null;
+	subscription: IPOSubscription | null;
+}
+
+export interface IPOGmpHistoryPoint {
+	observed_at: string | null;
+	gmp_price: string | null;
+	gmp_percent: string | null;
+	trend: IPOTrend;
+}
+
+export interface IPOListResponse {
+	success: SuccessFlag;
+	count: number;
+	data: IPOListItem[];
+	disclaimer?: string;
+	message?: string;
+}
+
+export interface IPODetailResponse {
+	success: SuccessFlag;
+	data: IPODetail;
+	gmp_history: IPOGmpHistoryPoint[];
+	disclaimer?: string;
+	message?: string;
+}
+
+export interface IPOCalendarItem {
+	slug: string;
+	name: string;
+	board: IPOBoard;
+	status: IPOStatus;
+	open_date: string | null;
+	close_date: string | null;
+	allotment_date: string | null;
+	refund_date: string | null;
+	listing_date: string | null;
+}
+
+export interface IPOCalendarResponse {
+	success: SuccessFlag;
+	count: number;
+	data: IPOCalendarItem[];
+	message?: string;
+}
+
+export interface IPOListOptions {
+	status?: IPOStatus | IPOStatus[] | string;
+	board?: IPOBoard;
+	limit?: number;
+	offset?: number;
+}
+
+export interface IPOGmpOptions {
+	status?: IPOStatus | IPOStatus[] | string;
+	board?: IPOBoard;
+}
+
+export interface IPOCalendarOptions {
+	from_date?: string;
+	to_date?: string;
+}

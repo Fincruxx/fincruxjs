@@ -4,6 +4,8 @@ import {
 	ROUTES,
 	VALID_FII_DATA_TYPES,
 	VALID_INTERVALS,
+	VALID_IPO_BOARDS,
+	VALID_IPO_STATUSES,
 	VALID_MARKET_INTERVALS,
 	VALID_STATEMENT_TYPES,
 	VERSION,
@@ -23,6 +25,13 @@ import type {
 	GetCompanyNewsResponse,
 	GetHistoricalsOptions,
 	HistoricalInterval,
+	IPOCalendarOptions,
+	IPOCalendarResponse,
+	IPODetailResponse,
+	IPOGmpOptions,
+	IPOListOptions,
+	IPOListResponse,
+	IPOStatus,
 	MarketActivityRow,
 	MarketInterval,
 	MarketQueryOptions,
@@ -71,6 +80,8 @@ export class Fincrux {
 	readonly VALID_MARKET_INTERVALS = VALID_MARKET_INTERVALS;
 	readonly VALID_STATEMENT_TYPES = VALID_STATEMENT_TYPES;
 	readonly VALID_FII_DATA_TYPES = VALID_FII_DATA_TYPES;
+	readonly VALID_IPO_STATUSES = VALID_IPO_STATUSES;
+	readonly VALID_IPO_BOARDS = VALID_IPO_BOARDS;
 	readonly VERSION = VERSION;
 	readonly PACKAGE_URL = PACKAGE_URL;
 
@@ -338,6 +349,66 @@ export class Fincrux {
 		);
 	}
 
+	/**
+	 * Fetches IPOs, optionally filtered by status and board.
+	 * @param options Status, board, limit and offset.
+	 */
+	async getIPOs(options: IPOListOptions = {}): Promise<IPOListResponse> {
+		const status = this._normalizeIPOStatuses(options.status);
+		const board = this._validateIPOBoard(options.board);
+		const limit = this._validateIPOLimit(options.limit);
+		const offset = this._validateIPOOffset(options.offset);
+
+		return this._get<IPOListResponse>('ipo.list', undefined, {
+			status,
+			board,
+			limit,
+			offset,
+		});
+	}
+
+	/**
+	 * Fetches one IPO with GMP history and subscription distribution.
+	 * @param slug Stable IPO slug from getIPOs().
+	 */
+	async getIPO(slug: string): Promise<IPODetailResponse> {
+		const value = String(slug ?? '').trim();
+		if (!value) {
+			throw new FincruxError('slug is required');
+		}
+		return this._get<IPODetailResponse>('ipo.detail', { slug: value });
+	}
+
+	/**
+	 * Fetches current GMP snapshots for IPOs.
+	 * @param options Status and board filters.
+	 */
+	async getIPOGmp(options: IPOGmpOptions = {}): Promise<IPOListResponse> {
+		const status = this._normalizeIPOStatuses(options.status);
+		const board = this._validateIPOBoard(options.board);
+
+		return this._get<IPOListResponse>('ipo.gmp', undefined, {
+			status,
+			board,
+		});
+	}
+
+	/**
+	 * Fetches IPO bidding, allotment, refund and listing dates.
+	 * @param options Date range in YYYY-MM-DD format.
+	 */
+	async getIPOCalendar(
+		options: IPOCalendarOptions = {},
+	): Promise<IPOCalendarResponse> {
+		const fromDate = this._validateISODate(options.from_date, 'from_date');
+		const toDate = this._validateISODate(options.to_date, 'to_date');
+
+		return this._get<IPOCalendarResponse>('ipo.calendar', undefined, {
+			from: fromDate,
+			to: toDate,
+		});
+	}
+
 	private _normalizeFIIDataTypes(
 		data_type: FIIDataType | FIIDataType[] | string,
 	): string[] {
@@ -350,6 +421,78 @@ export class Fincrux {
 			.split(',')
 			.map((part) => part.trim().toLowerCase())
 			.filter(Boolean);
+	}
+
+	private _normalizeIPOStatuses(
+		status: IPOStatus | IPOStatus[] | string | undefined,
+	): string | undefined {
+		if (status === undefined || status === null || status === '') {
+			return undefined;
+		}
+		const values = (Array.isArray(status) ? status : String(status).split(','))
+			.map((value) => String(value).trim().toLowerCase())
+			.filter(Boolean);
+
+		if (!values.length) {
+			throw new FincruxError('At least one IPO status is required');
+		}
+		for (const value of values) {
+			if (!(VALID_IPO_STATUSES as readonly string[]).includes(value)) {
+				throw new FincruxError(
+					`Invalid IPO status "${value}". Choose from: ${VALID_IPO_STATUSES.join(', ')}`,
+				);
+			}
+		}
+		return [...new Set(values)].join(',');
+	}
+
+	private _validateIPOBoard(board: string | undefined): string | undefined {
+		if (board === undefined || board === null || board === '') {
+			return undefined;
+		}
+		const value = String(board).trim().toLowerCase();
+		if (!(VALID_IPO_BOARDS as readonly string[]).includes(value)) {
+			throw new FincruxError(
+				`Invalid board. Choose from: ${VALID_IPO_BOARDS.join(', ')}`,
+			);
+		}
+		return value;
+	}
+
+	private _validateIPOLimit(limit: number | undefined): number | undefined {
+		if (limit === undefined) return undefined;
+		if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+			throw new FincruxError('limit must be an integer between 1 and 100');
+		}
+		return limit;
+	}
+
+	private _validateIPOOffset(offset: number | undefined): number | undefined {
+		if (offset === undefined) return undefined;
+		if (!Number.isInteger(offset) || offset < 0) {
+			throw new FincruxError('offset must be an integer zero or greater');
+		}
+		return offset;
+	}
+
+	private _validateISODate(
+		value: string | undefined,
+		name: string,
+	): string | undefined {
+		if (value === undefined || value === null || value === '') {
+			return undefined;
+		}
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+			throw new FincruxError(`${name} must use YYYY-MM-DD`);
+		}
+		const parsed = new Date(`${value}T00:00:00Z`);
+		if (
+			Number.isNaN(parsed.getTime()) ||
+			parsed.toISOString().slice(0, 10) !== value
+		) {
+			throw new FincruxError(`${name} is not a valid date`);
+		}
+		return value;
 	}
 
 	private async _get<T>(
