@@ -1,6 +1,6 @@
 export const DEFAULT_ROOT = 'https://api.fincrux.org';
 export const PACKAGE_URL = 'https://fincrux.org';
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export const VALID_INTERVALS = [
 	'1minute',
@@ -31,6 +31,19 @@ export const VALID_IPO_STATUSES = [
 
 export const VALID_IPO_BOARDS = ['mainboard', 'sme'] as const;
 
+export const VALID_MUTUAL_FUND_SORTS = [
+	'name',
+	'return_1y',
+	'return_3y',
+	'return_5y',
+	'return_10y',
+	'ter',
+	'aum',
+	'nav',
+] as const;
+
+export const VALID_MUTUAL_FUND_ORDERS = ['asc', 'desc'] as const;
+
 export const ROUTES = {
 	'company.all': '/api/all_companies',
 	'company.search': '/api/search/{query}',
@@ -47,4 +60,14 @@ export const ROUTES = {
 	'ipo.detail': '/api/ipos/{slug}',
 	'ipo.gmp': '/api/ipos/gmp',
 	'ipo.calendar': '/api/ipos/calendar',
+	'mutual_funds.directory': '/api/mutual-funds/',
+	'mutual_funds.filters': '/api/mutual-funds/filters',
+	'mutual_funds.search': '/api/mutual-funds/search',
+	'mutual_funds.detail': '/api/mutual-funds/{slug}',
+	'mutual_funds.nav': '/api/mutual-funds/{slug}/nav',
+	'mutual_funds.compare': '/api/mutual-funds/compare',
+	'mutual_funds.comparisons': '/api/mutual-funds/comparisons',
+	'mutual_funds.comparison_cards': '/api/mutual-funds/comparisons/cards',
+	'mutual_funds.category': '/api/mutual-funds/category/{slug}',
+	'mutual_funds.amc': '/api/mutual-funds/amc/{slug}',
 } as const;

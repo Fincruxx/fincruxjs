@@ -1,7 +1,7 @@
 {
   "name": "fincrux",
-  "version": "0.3.0",
-  "description": "The official TypeScript/JavaScript client for the Fincrux financial data APIs",
+  "version": "0.4.0",
+  "description": "The official TypeScript/JavaScript client for the Fincrux financial data APIs, including company financials, IPOs, market activity and mutual funds",
   "main": "./dist/lib/index.js",
   "types": "./types/index.d.ts",
   "scripts": {
@@ -33,7 +33,10 @@
     "javascript",
     "typescript",
     "india",
-    "nse"
+    "nse",
+    "mutual-funds",
+    "amc",
+    "nav"
   ],
   "author": "Fincrux",
   "license": "MIT",

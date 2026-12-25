@@ -12,6 +12,7 @@ async function init() {
 		await news();
 		await historicals();
 		await ipos();
+		await mutualFunds();
 		await fii();
 		await dii();
 	} catch (err) {
@@ -76,6 +77,50 @@ async function ipos() {
 		to_date: '2026-12-31',
 	});
 	console.log('IPO calendar:', calendar.data.slice(0, 3));
+}
+
+async function mutualFunds() {
+	const list = await fc.getMutualFunds({
+		category: 'flexi-cap-fund',
+		sort: 'return_3y',
+		order: 'desc',
+		page_size: 10,
+	});
+	console.log('Mutual funds:', list.data.results.slice(0, 3));
+
+	if (list.data.results[0]) {
+		const detail = await fc.getMutualFund(list.data.results[0].slug);
+		console.log('Fund detail:', detail.data.name, detail.data.returns);
+
+		const nav = await fc.getMutualFundNav(list.data.results[0].slug, {
+			years: 1,
+		});
+		console.log('NAV points:', nav.data.points.slice(-3));
+	}
+
+	const filters = await fc.getMutualFundFilters();
+	console.log('Fund filters:', filters.data.categories.slice(0, 3));
+
+	const matches = await fc.searchMutualFunds('parag');
+	console.log('Fund search:', matches.data.results);
+
+	const category = await fc.getMutualFundCategory('flexi-cap-fund');
+	console.log('Category stats:', category.data.stats);
+
+	const amc = await fc.getMutualFundAmc('ppfas-mutual-fund');
+	console.log('AMC funds:', amc.data.funds.slice(0, 3));
+
+	const comparison = await fc.compareMutualFunds([
+		'parag-parikh-flexi-cap-fund',
+		'hdfc-flexi-cap-fund',
+	]);
+	console.log('Comparison:', comparison.data.funds);
+
+	const pairs = await fc.getMutualFundComparisons();
+	console.log('Curated pairs:', pairs.data.pairs.slice(0, 3));
+
+	const cards = await fc.getMutualFundComparisonCards();
+	console.log('Comparison cards:', cards.data.cards.slice(0, 2));
 }
 
 async function fii() {

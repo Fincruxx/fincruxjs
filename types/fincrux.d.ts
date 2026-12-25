@@ -310,6 +310,422 @@ export interface IPOCalendarOptions {
 	to_date?: string;
 }
 
+export type MutualFundSort =
+	| 'name'
+	| 'return_1y'
+	| 'return_3y'
+	| 'return_5y'
+	| 'return_10y'
+	| 'ter'
+	| 'aum'
+	| 'nav';
+
+export type MutualFundOrder = 'asc' | 'desc';
+
+export interface MutualFundAmcRef {
+	name: string;
+	slug: string;
+}
+
+export interface MutualFundCategoryRef {
+	name: string;
+	group: string;
+	slug: string;
+}
+
+export interface MutualFundReturns {
+	'1y': number | null;
+	'3y': number | null;
+	'5y': number | null;
+	'10y'?: number | null;
+	inception?: number | null;
+}
+
+export interface MutualFundRank {
+	'1y': number | null;
+	'3y': number | null;
+	'5y': number | null;
+	peers_1y?: number | null;
+	peers_3y?: number | null;
+	peers_5y?: number | null;
+}
+
+export interface MutualFundPeerCounts {
+	'1y': number | null;
+	'3y': number | null;
+	'5y': number | null;
+}
+
+export interface MutualFundCard {
+	slug: string;
+	scheme_code: number;
+	name: string;
+	amc: MutualFundAmcRef | null;
+	category: MutualFundCategoryRef | null;
+	plan: string;
+	option: string;
+	nav: number | null;
+	nav_date: string | null;
+	aum_cr: number | null;
+	ter: number | null;
+	returns: MutualFundReturns;
+	rank: MutualFundRank;
+	peers: MutualFundPeerCounts;
+	risk: {
+		volatility_3y: number | null;
+		max_dd_5y: number | null;
+	};
+}
+
+export interface MutualFundDirectoryData {
+	results: MutualFundCard[];
+	total: number;
+	page: number;
+	page_size: number;
+	pages: number;
+	as_of: string | null;
+	sort: string;
+	order: string;
+}
+
+export interface MutualFundDirectoryResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: MutualFundDirectoryData;
+	message?: string;
+}
+
+export interface MutualFundFilterCategory {
+	name: string;
+	group: string;
+	slug: string;
+	count: number;
+}
+
+export interface MutualFundFilterAmc {
+	name: string;
+	slug: string;
+	count: number;
+}
+
+export interface MutualFundFiltersResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: {
+		categories: MutualFundFilterCategory[];
+		amcs: MutualFundFilterAmc[];
+	};
+	message?: string;
+}
+
+export interface MutualFundRisk {
+	volatility_1y: number | null;
+	volatility_3y: number | null;
+	sharpe_3y: number | null;
+	sortino_3y: number | null;
+	max_dd_3y: number | null;
+	max_dd_5y: number | null;
+	max_dd_10y: number | null;
+	dd_peak_date: string | null;
+	dd_trough_date: string | null;
+	dd_recovery_date: string | null;
+	beta_3y: number | null;
+	tracking_error_1y: number | null;
+	upside_capture: number | null;
+	downside_capture: number | null;
+	risk_free_rate: number;
+	risk_free_as_of: string | null;
+	nav_note: string;
+}
+
+export interface MutualFundChart {
+	points: { date: string; value: number }[];
+	note: string;
+}
+
+export interface MutualFundBenchmarkBlock {
+	name: string;
+	return_3y: number | null;
+	index_return_3y: number | null;
+	difference_3y: number | null;
+	beta_3y: number | null;
+	tracking_error_1y: number | null;
+	upside_capture: number | null;
+	downside_capture: number | null;
+	series: MutualFundChart;
+}
+
+export interface MutualFundSipYear {
+	sip: {
+		monthly: number;
+		invested: number | null;
+		value: number | null;
+		xirr: number | null;
+		instalments: number;
+	};
+	lump_sum: {
+		invested: number | null;
+		value: number | null;
+		xirr: number | null;
+	};
+}
+
+export interface MutualFundPlan {
+	plan: string;
+	option: string;
+	code: number;
+	nav: number | null;
+	nav_date: string | null;
+	ter: number | null;
+	returns: MutualFundReturns;
+}
+
+export interface MutualFundManager {
+	name: string;
+	role: string | null;
+	since: string | null;
+}
+
+export interface MutualFundDetail {
+	slug: string;
+	name: string;
+	scheme: {
+		code: number;
+		isin: string;
+		name: string;
+		plan: string;
+		option: string;
+	};
+	amc: MutualFundAmcRef | null;
+	category: MutualFundCategoryRef | null;
+	benchmark_name: string;
+	nav: {
+		value: number | null;
+		date: string | null;
+		change_pct?: number | null;
+	};
+	aum_cr: number | null;
+	aum_date: string | null;
+	ter: {
+		direct: number | null;
+		regular: number | null;
+		date: string | null;
+		category_median_direct: number | null;
+		category_median_peers: number;
+	};
+	returns: MutualFundReturns;
+	risk: MutualFundRisk | null;
+	rank: MutualFundRank;
+	benchmark: MutualFundBenchmarkBlock | null;
+	sip: Record<string, MutualFundSipYear>;
+	calendar_returns: Record<string, number | null>;
+	facts: {
+		launch_date: string | null;
+		maturity_date: string | null;
+		riskometer: string;
+		benchmark: string;
+		objective: string;
+		asset_allocation: string;
+		exit_load: string;
+		min_application: number | null;
+		min_sip: number | null;
+		terms_sip: string;
+		terms_redemption: string;
+		registrar: string;
+		custodian: string;
+		auditor: string;
+		face_value: number | null;
+		managers: MutualFundManager[];
+	};
+	plans: MutualFundPlan[];
+	plan_comparison: {
+		direct_code: number;
+		regular_code: number;
+		direct_ter: number | null;
+		regular_ter: number | null;
+		direct_value_5y: number | null;
+		regular_value_5y: number | null;
+		gap_5y: number | null;
+		invested: number;
+	} | null;
+	chart: MutualFundChart;
+	peers: MutualFundCard[];
+	as_of: string | null;
+	disclaimer: string;
+}
+
+export interface MutualFundDetailResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: MutualFundDetail;
+	message?: string;
+}
+
+export interface MutualFundNavPoint {
+	date: string;
+	nav: number;
+}
+
+export interface MutualFundNavData {
+	slug: string;
+	scheme_code: number;
+	points: MutualFundNavPoint[];
+	note: string;
+}
+
+export interface MutualFundNavResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: MutualFundNavData;
+	message?: string;
+}
+
+export interface MutualFundCategoryPage {
+	category: MutualFundCategoryRef;
+	benchmark: string;
+	funds: MutualFundCard[];
+	stats: {
+		count: number;
+		median_1y: number | null;
+		median_3y: number | null;
+		median_5y: number | null;
+		median_ter: number | null;
+	};
+	as_of: string | null;
+	disclaimer: string;
+}
+
+export interface MutualFundCategoryResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: MutualFundCategoryPage;
+	message?: string;
+}
+
+export interface MutualFundAmcPage {
+	amc: MutualFundAmcRef;
+	funds: MutualFundCard[];
+	count: number;
+	as_of: string | null;
+	disclaimer: string;
+}
+
+export interface MutualFundAmcResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: MutualFundAmcPage;
+	message?: string;
+}
+
+export interface MutualFundCompareFund {
+	slug: string;
+	name: string;
+	amc: MutualFundAmcRef | null;
+	category: MutualFundCategoryRef | null;
+	nav: {
+		value: number | null;
+		date: string | null;
+		change_pct?: number | null;
+	};
+	aum_cr: number | null;
+	ter: MutualFundDetail['ter'];
+	returns: MutualFundReturns;
+	risk: MutualFundRisk | null;
+	rank: MutualFundRank;
+	benchmark_name: string;
+	min_sip: number | null;
+	radar: { axis: string; value: number | null }[];
+	chart: MutualFundChart;
+}
+
+export interface MutualFundCompareResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: {
+		funds: MutualFundCompareFund[];
+		as_of: string | null;
+		disclaimer: string;
+	};
+	message?: string;
+}
+
+export interface MutualFundSearchResult {
+	slug: string;
+	name: string;
+	amc: MutualFundAmcRef | null;
+	category: MutualFundCategoryRef | null;
+}
+
+export interface MutualFundSearchResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: {
+		results: MutualFundSearchResult[];
+		query: string;
+	};
+	message?: string;
+}
+
+export interface MutualFundComparisonPair {
+	a: string;
+	b: string;
+	a_name: string;
+	b_name: string;
+	category: string;
+	category_slug: string;
+}
+
+export interface MutualFundComparisonsResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: {
+		pairs: MutualFundComparisonPair[];
+	};
+	message?: string;
+}
+
+export interface MutualFundComparisonCardFund {
+	slug: string;
+	name: string;
+	amc: MutualFundAmcRef | null;
+	return_3y: number | null;
+	return_1y: number | null;
+	ter: number | null;
+	aum_cr: number | null;
+	spark: { date: string; value: number }[];
+}
+
+export interface MutualFundComparisonCard {
+	a: string;
+	b: string;
+	category: string;
+	category_slug: string;
+	funds: MutualFundComparisonCardFund[];
+}
+
+export interface MutualFundComparisonCardsResponse {
+	success: SuccessFlag;
+	results_count: number;
+	data: {
+		cards: MutualFundComparisonCard[];
+	};
+	message?: string;
+}
+
+export interface MutualFundListOptions {
+	q?: string;
+	category?: string;
+	amc?: string | string[];
+	sort?: MutualFundSort;
+	order?: MutualFundOrder;
+	page?: number;
+	page_size?: number;
+}
+
+export interface MutualFundNavOptions {
+	years?: number;
+}
+
 export declare class FincruxError extends Error {
 	readonly status?: number;
 	readonly body?: unknown;
@@ -325,6 +741,8 @@ export declare class Fincrux {
 	readonly VALID_FII_DATA_TYPES: readonly FIIDataType[];
 	readonly VALID_IPO_STATUSES: readonly IPOStatus[];
 	readonly VALID_IPO_BOARDS: readonly IPOBoard[];
+	readonly VALID_MUTUAL_FUND_SORTS: readonly MutualFundSort[];
+	readonly VALID_MUTUAL_FUND_ORDERS: readonly MutualFundOrder[];
 	readonly VERSION: string;
 	readonly PACKAGE_URL: string;
 
@@ -365,6 +783,23 @@ export declare class Fincrux {
 	getIPO(slug: string): Promise<IPODetailResponse>;
 	getIPOGmp(options?: IPOGmpOptions): Promise<IPOListResponse>;
 	getIPOCalendar(options?: IPOCalendarOptions): Promise<IPOCalendarResponse>;
+	getMutualFunds(
+		options?: MutualFundListOptions,
+	): Promise<MutualFundDirectoryResponse>;
+	getMutualFundFilters(): Promise<MutualFundFiltersResponse>;
+	searchMutualFunds(query: string): Promise<MutualFundSearchResponse>;
+	getMutualFund(slug: string): Promise<MutualFundDetailResponse>;
+	getMutualFundNav(
+		slug: string,
+		options?: MutualFundNavOptions,
+	): Promise<MutualFundNavResponse>;
+	compareMutualFunds(
+		slugs: string[] | string,
+	): Promise<MutualFundCompareResponse>;
+	getMutualFundComparisons(): Promise<MutualFundComparisonsResponse>;
+	getMutualFundComparisonCards(): Promise<MutualFundComparisonCardsResponse>;
+	getMutualFundCategory(slug: string): Promise<MutualFundCategoryResponse>;
+	getMutualFundAmc(slug: string): Promise<MutualFundAmcResponse>;
 }
 
 export declare const VERSION: string;
@@ -376,6 +811,8 @@ export declare const VALID_STATEMENT_TYPES: readonly StatementType[];
 export declare const VALID_FII_DATA_TYPES: readonly FIIDataType[];
 export declare const VALID_IPO_STATUSES: readonly IPOStatus[];
 export declare const VALID_IPO_BOARDS: readonly IPOBoard[];
+export declare const VALID_MUTUAL_FUND_SORTS: readonly MutualFundSort[];
+export declare const VALID_MUTUAL_FUND_ORDERS: readonly MutualFundOrder[];
 export declare const ROUTES: {
 	readonly 'company.all': '/api/all_companies';
 	readonly 'company.search': '/api/search/{query}';
@@ -391,4 +828,14 @@ export declare const ROUTES: {
 	readonly 'ipo.detail': '/api/ipos/{slug}';
 	readonly 'ipo.gmp': '/api/ipos/gmp';
 	readonly 'ipo.calendar': '/api/ipos/calendar';
+	readonly 'mutual_funds.directory': '/api/mutual-funds/';
+	readonly 'mutual_funds.filters': '/api/mutual-funds/filters';
+	readonly 'mutual_funds.search': '/api/mutual-funds/search';
+	readonly 'mutual_funds.detail': '/api/mutual-funds/{slug}';
+	readonly 'mutual_funds.nav': '/api/mutual-funds/{slug}/nav';
+	readonly 'mutual_funds.compare': '/api/mutual-funds/compare';
+	readonly 'mutual_funds.comparisons': '/api/mutual-funds/comparisons';
+	readonly 'mutual_funds.comparison_cards': '/api/mutual-funds/comparisons/cards';
+	readonly 'mutual_funds.category': '/api/mutual-funds/category/{slug}';
+	readonly 'mutual_funds.amc': '/api/mutual-funds/amc/{slug}';
 };

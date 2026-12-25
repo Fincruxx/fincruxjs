@@ -1,6 +1,21 @@
 # Changelog
 
 
+## [0.4.0] - 2026-12-26
+
+### Added
+
+- `getMutualFunds(options?)` for the paginated direct-growth mutual fund directory with search, category, fund house, sort and pagination filters
+- `getMutualFundFilters()` for categories and fund houses with scheme counts
+- `searchMutualFunds(query)` for fund and fund house search
+- `getMutualFund(slug)` for fund details, plans, returns, risk, SIP outcomes, benchmark comparison, facts and peers
+- `getMutualFundNav(slug, options?)` for daily NAV history with a 1-20 year range
+- `getMutualFundCategory(slug)` and `getMutualFundAmc(slug)` for category and fund-house listings
+- `compareMutualFunds(slugs)` for comparing two to four funds on the same dates
+- `getMutualFundComparisons()` and `getMutualFundComparisonCards()` for curated category comparisons
+- Full TypeScript types for mutual fund responses and options
+- `VALID_MUTUAL_FUND_SORTS` and `VALID_MUTUAL_FUND_ORDERS` exports
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
