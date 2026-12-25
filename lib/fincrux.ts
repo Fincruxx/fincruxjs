@@ -7,6 +7,8 @@ import {
 	VALID_IPO_BOARDS,
 	VALID_IPO_STATUSES,
 	VALID_MARKET_INTERVALS,
+	VALID_MUTUAL_FUND_ORDERS,
+	VALID_MUTUAL_FUND_SORTS,
 	VALID_STATEMENT_TYPES,
 	VERSION,
 } from '../constants';
@@ -35,6 +37,20 @@ import type {
 	MarketActivityRow,
 	MarketInterval,
 	MarketQueryOptions,
+	MutualFundAmcResponse,
+	MutualFundCategoryResponse,
+	MutualFundCompareResponse,
+	MutualFundComparisonCardsResponse,
+	MutualFundComparisonsResponse,
+	MutualFundDetailResponse,
+	MutualFundDirectoryResponse,
+	MutualFundFiltersResponse,
+	MutualFundListOptions,
+	MutualFundNavOptions,
+	MutualFundNavResponse,
+	MutualFundOrder,
+	MutualFundSearchResponse,
+	MutualFundSort,
 	NewsOptions,
 	SearchCompanyResponse,
 	SearchResult,
@@ -82,6 +98,8 @@ export class Fincrux {
 	readonly VALID_FII_DATA_TYPES = VALID_FII_DATA_TYPES;
 	readonly VALID_IPO_STATUSES = VALID_IPO_STATUSES;
 	readonly VALID_IPO_BOARDS = VALID_IPO_BOARDS;
+	readonly VALID_MUTUAL_FUND_SORTS = VALID_MUTUAL_FUND_SORTS;
+	readonly VALID_MUTUAL_FUND_ORDERS = VALID_MUTUAL_FUND_ORDERS;
 	readonly VERSION = VERSION;
 	readonly PACKAGE_URL = PACKAGE_URL;
 
@@ -407,6 +425,249 @@ export class Fincrux {
 			from: fromDate,
 			to: toDate,
 		});
+	}
+
+	/**
+	 * Fetches the paginated direct-growth mutual fund directory.
+	 * @param options Search, category, fund house, sort and pagination filters.
+	 */
+	async getMutualFunds(
+		options: MutualFundListOptions = {},
+	): Promise<MutualFundDirectoryResponse> {
+		const q = this._cleanOptionalText(options.q);
+		const category = this._normalizeSlug(options.category, 'category', false);
+		const amc = this._normalizeAmcFilter(options.amc);
+		const sort = this._validateMutualFundSort(options.sort);
+		const order = this._validateMutualFundOrder(options.order);
+		const page = this._validateIntegerInRange(options.page, 'page', 1, 1000);
+		const page_size = this._validateIntegerInRange(
+			options.page_size,
+			'page_size',
+			1,
+			100,
+		);
+
+		return this._get<MutualFundDirectoryResponse>(
+			'mutual_funds.directory',
+			undefined,
+			{ q, category, amc, sort, order, page, page_size },
+		);
+	}
+
+	/**
+	 * Fetches mutual fund categories and fund houses with scheme counts.
+	 */
+	async getMutualFundFilters(): Promise<MutualFundFiltersResponse> {
+		return this._get<MutualFundFiltersResponse>('mutual_funds.filters');
+	}
+
+	/**
+	 * Searches mutual fund families and fund houses by name.
+	 * @param query Fund or fund house name.
+	 */
+	async searchMutualFunds(query: string): Promise<MutualFundSearchResponse> {
+		const value = this._cleanOptionalText(query);
+		if (!value) {
+			throw new FincruxError('query is required');
+		}
+		return this._get<MutualFundSearchResponse>(
+			'mutual_funds.search',
+			undefined,
+			{ q: value },
+		);
+	}
+
+	/**
+	 * Fetches one mutual fund family with plans, returns, cost and risk.
+	 * @param slug Fund family slug.
+	 */
+	async getMutualFund(slug: string): Promise<MutualFundDetailResponse> {
+		const fundSlug = this._normalizeSlug(slug, 'fund') as string;
+		return this._get<MutualFundDetailResponse>('mutual_funds.detail', {
+			slug: fundSlug,
+		});
+	}
+
+	/**
+	 * Fetches daily NAV history for a mutual fund family's direct plan.
+	 * @param slug Fund family slug.
+	 * @param options Number of years, 1-20 (default 10).
+	 */
+	async getMutualFundNav(
+		slug: string,
+		options: MutualFundNavOptions = {},
+	): Promise<MutualFundNavResponse> {
+		const fundSlug = this._normalizeSlug(slug, 'fund') as string;
+		const years =
+			this._validateIntegerInRange(options.years, 'years', 1, 20) ?? 10;
+		return this._get<MutualFundNavResponse>(
+			'mutual_funds.nav',
+			{ slug: fundSlug },
+			{ years },
+		);
+	}
+
+	/**
+	 * Fetches all eligible funds in one category with median statistics.
+	 * @param slug Category slug.
+	 */
+	async getMutualFundCategory(
+		slug: string,
+	): Promise<MutualFundCategoryResponse> {
+		const categorySlug = this._normalizeSlug(slug, 'category') as string;
+		return this._get<MutualFundCategoryResponse>('mutual_funds.category', {
+			slug: categorySlug,
+		});
+	}
+
+	/**
+	 * Fetches all eligible funds from one fund house.
+	 * @param slug Fund house slug.
+	 */
+	async getMutualFundAmc(slug: string): Promise<MutualFundAmcResponse> {
+		const amcSlug = this._normalizeSlug(slug, 'amc') as string;
+		return this._get<MutualFundAmcResponse>('mutual_funds.amc', {
+			slug: amcSlug,
+		});
+	}
+
+	/**
+	 * Compares two to four mutual fund families on the same dates.
+	 * @param slugs Fund family slugs as an array or comma-separated string.
+	 */
+	async compareMutualFunds(
+		slugs: string[] | string,
+	): Promise<MutualFundCompareResponse> {
+		const values = this._normalizeComparisonSlugs(slugs);
+		return this._get<MutualFundCompareResponse>(
+			'mutual_funds.compare',
+			undefined,
+			{ slugs: values.join(',') },
+		);
+	}
+
+	/**
+	 * Fetches curated mutual fund comparison pairs for each category.
+	 */
+	async getMutualFundComparisons(): Promise<MutualFundComparisonsResponse> {
+		return this._get<MutualFundComparisonsResponse>('mutual_funds.comparisons');
+	}
+
+	/**
+	 * Fetches curated comparison pairs with fund summaries and sparklines.
+	 */
+	async getMutualFundComparisonCards(): Promise<MutualFundComparisonCardsResponse> {
+		return this._get<MutualFundComparisonCardsResponse>(
+			'mutual_funds.comparison_cards',
+		);
+	}
+
+	private _cleanOptionalText(value: string | undefined): string | undefined {
+		if (value === undefined || value === null) return undefined;
+		const text = String(value).trim();
+		return text || undefined;
+	}
+
+	private _normalizeSlug(
+		value: string | undefined | null,
+		name: string,
+		required = true,
+	): string | undefined {
+		if (value === undefined || value === null || String(value).trim() === '') {
+			if (required) {
+				throw new FincruxError(`${name} slug is required`);
+			}
+			return undefined;
+		}
+		const slug = String(value).trim().toLowerCase();
+		if (!/^[a-z0-9][a-z0-9-]{0,259}$/.test(slug)) {
+			throw new FincruxError(`Invalid ${name} slug`);
+		}
+		return slug;
+	}
+
+	private _normalizeAmcFilter(
+		amc: string | string[] | undefined,
+	): string | undefined {
+		if (amc === undefined || amc === null) return undefined;
+		const raw = Array.isArray(amc) ? amc : String(amc).split(',');
+		const values: string[] = [];
+		for (const part of raw) {
+			if (part === undefined || part === null || String(part).trim() === '') {
+				continue;
+			}
+			const slug = this._normalizeSlug(String(part), 'amc') as string;
+			if (!values.includes(slug)) values.push(slug);
+		}
+		return values.length ? values.join(',') : undefined;
+	}
+
+	private _validateMutualFundSort(
+		sort: MutualFundSort | undefined,
+	): MutualFundSort | undefined {
+		const value = this._cleanOptionalText(sort);
+		if (value === undefined) return undefined;
+		const normalized = value.toLowerCase();
+		if (!(VALID_MUTUAL_FUND_SORTS as readonly string[]).includes(normalized)) {
+			throw new FincruxError(
+				`Invalid sort. Choose from: ${VALID_MUTUAL_FUND_SORTS.join(', ')}`,
+			);
+		}
+		return normalized as MutualFundSort;
+	}
+
+	private _validateMutualFundOrder(
+		order: MutualFundOrder | undefined,
+	): MutualFundOrder | undefined {
+		const value = this._cleanOptionalText(order);
+		if (value === undefined) return undefined;
+		const normalized = value.toLowerCase();
+		if (!(VALID_MUTUAL_FUND_ORDERS as readonly string[]).includes(normalized)) {
+			throw new FincruxError(
+				`Invalid order. Choose from: ${VALID_MUTUAL_FUND_ORDERS.join(', ')}`,
+			);
+		}
+		return normalized as MutualFundOrder;
+	}
+
+	private _validateIntegerInRange(
+		value: number | undefined,
+		name: string,
+		minimum: number,
+		maximum: number,
+	): number | undefined {
+		if (value === undefined || value === null) return undefined;
+		if (!Number.isInteger(value) || value < minimum || value > maximum) {
+			throw new FincruxError(
+				`${name} must be an integer between ${minimum} and ${maximum}`,
+			);
+		}
+		return value;
+	}
+
+	private _normalizeComparisonSlugs(slugs: string[] | string): string[] {
+		let raw: unknown[];
+		if (Array.isArray(slugs)) {
+			raw = slugs;
+		} else if (typeof slugs === 'string') {
+			raw = slugs.split(',');
+		} else {
+			throw new FincruxError(
+				'slugs must be an array or comma-separated string',
+			);
+		}
+		const values: string[] = [];
+		for (const item of raw) {
+			if (item === undefined || item === null || String(item).trim() === '') {
+				continue;
+			}
+			const slug = this._normalizeSlug(String(item), 'fund') as string;
+			if (!values.includes(slug)) values.push(slug);
+		}
+		if (values.length < 2 || values.length > 4) {
+			throw new FincruxError('slugs must contain between 2 and 4 funds');
+		}
+		return values;
 	}
 
 	private _normalizeFIIDataTypes(

@@ -2,7 +2,7 @@
 
 The official TypeScript/JavaScript client for communicating with the [Fincrux API](https://fincrux.org).
 
-Fincrux exposes REST APIs for company fundamentals, filings, news, historical candles, corporate actions, peer competitors, FII/DII market activity, and IPO data.
+Fincrux exposes REST APIs for company fundamentals, filings, news, historical candles, corporate actions, peer competitors, FII/DII market activity, IPO data, and Indian mutual funds.
 
 Licensed under the MIT License.
 
@@ -42,6 +42,7 @@ async function init() {
     await search();
     await financials();
     await ipos();
+    await mutualFunds();
     await fii();
   } catch (err) {
     console.error(err);
@@ -104,6 +105,54 @@ async function ipos() {
   }
 }
 
+async function mutualFunds() {
+  try {
+    const list = await fc.getMutualFunds({
+      category: "flexi-cap-fund",
+      sort: "return_3y",
+      order: "desc",
+      page_size: 10,
+    });
+    console.log("Mutual funds:", list.data.results);
+
+    if (list.data.results[0]) {
+      const fund = await fc.getMutualFund(list.data.results[0].slug);
+      console.log("Fund detail:", fund.data.name, fund.data.returns);
+
+      const nav = await fc.getMutualFundNav(list.data.results[0].slug, {
+        years: 1,
+      });
+      console.log("NAV points:", nav.data.points);
+    }
+
+    const filters = await fc.getMutualFundFilters();
+    console.log("Filters:", filters.data);
+
+    const matches = await fc.searchMutualFunds("parag");
+    console.log("Search:", matches.data.results);
+
+    const category = await fc.getMutualFundCategory("flexi-cap-fund");
+    console.log("Category:", category.data.stats);
+
+    const amc = await fc.getMutualFundAmc("ppfas-mutual-fund");
+    console.log("AMC:", amc.data.funds);
+
+    const comparison = await fc.compareMutualFunds([
+      "parag-parikh-flexi-cap-fund",
+      "hdfc-flexi-cap-fund",
+    ]);
+    console.log("Comparison:", comparison.data.funds);
+
+    const pairs = await fc.getMutualFundComparisons();
+    console.log("Curated pairs:", pairs.data.pairs);
+
+    const cards = await fc.getMutualFundComparisonCards();
+    console.log("Comparison cards:", cards.data.cards);
+  } catch (err) {
+    console.error("Error getting mutual fund data:", err);
+  }
+}
+
 async function fii() {
   try {
     const activity = await fc.getFII(["cash", "index_futures"], {
@@ -139,6 +188,16 @@ init();
 | `getIPO(slug)` | IPO detail, GMP history and subscription distribution |
 | `getIPOGmp(options?)` | Current GMP snapshots |
 | `getIPOCalendar(options?)` | IPO bidding, allotment, refund and listing dates |
+| `getMutualFunds(options?)` | Paginated direct-growth mutual fund directory |
+| `getMutualFundFilters()` | Mutual fund categories and fund houses with counts |
+| `searchMutualFunds(query)` | Search funds and fund houses by name |
+| `getMutualFund(slug)` | Fund details, plans, returns, risk, SIP outcomes and peers |
+| `getMutualFundNav(slug, options?)` | Daily NAV history for a fund |
+| `getMutualFundCategory(slug)` | Funds in a category with median statistics |
+| `getMutualFundAmc(slug)` | Funds from one asset management company |
+| `compareMutualFunds(slugs)` | Compare two to four funds on the same dates |
+| `getMutualFundComparisons()` | Curated comparison pairs for category leaders |
+| `getMutualFundComparisonCards()` | Curated pairs with fund summaries and sparklines |
 
 ### Historical intervals
 
@@ -165,6 +224,26 @@ IPO endpoints are available on the Pro plan. Hobby and Plus keys receive a
 `listed`, as a string or array), `board`, `limit` (1-100) and `offset`.
 `getIPOCalendar` maps `from_date` and `to_date` to the API's `from` and `to`
 query parameters.
+
+### Mutual fund endpoints
+
+Mutual fund endpoints are available on the Plus and Pro plans. Hobby keys
+receive a `403` response.
+
+- `getMutualFunds({ q, category, amc, sort, order, page, page_size })` accepts
+  `sort` values `name`, `return_1y`, `return_3y`, `return_5y`, `return_10y`,
+  `ter`, `aum` or `nav`; `order` is `asc` or `desc`; `page` is 1-1000 and
+  `page_size` is 1-100. `amc` accepts one slug, a comma-separated string or an
+  array.
+- `getMutualFundNav(slug, { years })` returns 1-20 years of daily NAV history
+  (default 10).
+- `compareMutualFunds(slugs)` accepts two to four fund slugs as an array or a
+  comma-separated string and returns a shared chart series.
+- `getMutualFundComparisonCards()` returns the curated pairs with fund
+  summaries and a one-year sparkline.
+
+`VALID_MUTUAL_FUND_SORTS` and `VALID_MUTUAL_FUND_ORDERS` are exported for
+validation.
 
 ### FII / DII intervals
 
